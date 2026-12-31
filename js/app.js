@@ -38,7 +38,7 @@ async function home() {
   if (folder && !folders.some(f => f.id === folder)) folder = null;
   folders.sort((a, b) => a.name.localeCompare(b.name, 'vi')); docs.sort((a, b) => b.updated - a.updated);
   const thumbs = new Map(await Promise.all(docs.map(async d => [d.id, (await db.get('pages', d.pages[0]))?.thumb])));
-  const tip = iOS && !standalone && !pref.get('tip') ? `<div class="tip"><p>Để cài ScanVN: bấm nút Chia sẻ của Safari, chọn <b>Thêm vào MH chính</b>, rồi mở app từ biểu tượng. Tài liệu quét trong Safari sẽ không tự chuyển sang app đã cài.</p>${ib('notip', 'x', 'Đóng hướng dẫn')}</div>` : '';
+  const tip = iOS && !standalone && !pref.get('tip') ? `<div class="tip"><p>Để cài (M) Scan: bấm nút Chia sẻ của Safari, chọn <b>Thêm vào MH chính</b>, rồi mở app từ biểu tượng. Tài liệu quét trong Safari sẽ không tự chuyển sang app đã cài.</p>${ib('notip', 'x', 'Đóng hướng dẫn')}</div>` : '';
   screen(`<header class="top"><h1>Tài liệu</h1>${ib('set', 'gear', 'Cài đặt và sao lưu')}</header>${tip}
     <label class="find">${ic('search', 20)}<input type="search" id="q" aria-label="Tìm tài liệu" placeholder="Tìm theo tên tài liệu" autocomplete="off" value="${esc(query)}"></label>
     <nav class="chips"><button class="chip ${folder ? '' : 'on'}" data-f="">Tất cả</button>${folders.map(f => `<button class="chip ${f.id === folder ? 'on' : ''}" data-f="${esc(f.id)}">${esc(f.name)}</button>`).join('')}<button class="chip" id="addf" aria-label="Tạo thư mục">${ic('plus', 20)}</button></nav>
@@ -112,7 +112,7 @@ async function camera(ctx) {
       if (dead) return st.getTracks().forEach(t => t.stop());
       stream = st; v.srcObject = st; await v.play().catch(() => { }); const tr = st.getVideoTracks()[0]; tr.onended = () => { if (!dead) noCam('Camera đã bị ngắt.'); };
       $('#fl').disabled = !tr.getCapabilities?.().torch;
-    } catch (e) { if (!dead) noCam(e.name === 'NotAllowedError' ? 'ScanVN chưa được dùng camera. Mở Cài đặt iPhone, tìm Safari (hoặc ScanVN), mục Camera, chọn Cho phép rồi thử lại.' : e.name === 'Insecure' ? 'Camera chỉ chạy khi mở app bằng địa chỉ https.' : 'Không mở được camera. Có thể app khác đang dùng.'); }
+    } catch (e) { if (!dead) noCam(e.name === 'NotAllowedError' ? '(M) Scan chưa được dùng camera. Mở Cài đặt iPhone, tìm Safari (hoặc (M) Scan), mục Camera, chọn Cho phép rồi thử lại.' : e.name === 'Insecure' ? 'Camera chỉ chạy khi mở app bằng địa chỉ https.' : 'Không mở được camera. Có thể app khác đang dùng.'); }
   };
   const noCam = t => { $('.nocam', s)?.remove(); say(''); $('.stage', s).insertAdjacentHTML('beforeend', `<div class="nocam"><p>${esc(t)}</p><button class="big" id="re">Thử lại</button><button class="big line" id="alt">Dùng máy ảnh hoặc ảnh có sẵn</button></div>`); on('#re', start); on('#alt', () => importFiles({ docId: ctx.docId, replace: ctx.replace })); };
   const vis = () => { if (!document.hidden && !dead && stream?.getVideoTracks()[0]?.readyState !== 'live') start(); else if (!document.hidden) v.play().catch(() => { }); };
@@ -402,7 +402,7 @@ async function settings() {
   screen(`${head('Cài đặt', '', ib('bk', 'back', 'Quay lại'))}<div class="body set"><h2>Sao lưu</h2><p class="note">Tài liệu chỉ nằm trong máy này. Nếu xóa app, tài liệu mất theo, nên hãy sao lưu định kỳ. ${last ? `Lần gần nhất: ${when(last)}.` : 'Bạn chưa sao lưu lần nào.'}</p>
     <button class="big" id="bu">Sao lưu toàn bộ</button><button class="big line" id="rs" style="width:100%">Khôi phục từ tệp sao lưu</button>
     <h2>Thư mục</h2>${fs.map(f => `<div class="it"><span>${esc(f.name)} (${docs.filter(d => d.folder === f.id).length})</span><button class="ib" data-r="${esc(f.id)}" aria-label="Đổi tên ${esc(f.name)}">${ic('pen', 22)}</button><button class="ib" data-d="${esc(f.id)}" aria-label="Xóa ${esc(f.name)}">${ic('trash', 22)}</button></div>`).join('') || '<p class="note">Chưa có thư mục. Bấm dấu + ở trang chủ để tạo.</p>'}
-    <h2>Bộ nhớ</h2><p class="note">${docs.length} tài liệu, ${docs.reduce((a, d) => a + d.pages.length, 0)} trang${est?.usage ? `, đang dùng khoảng ${mb(est.usage)}` : ''}.</p><h2>Riêng tư</h2><p class="note">ScanVN xử lý ảnh ngay trên máy, không gửi tài liệu đi đâu và không có tài khoản.</p></div>`);
+    <h2>Bộ nhớ</h2><p class="note">${docs.length} tài liệu, ${docs.reduce((a, d) => a + d.pages.length, 0)} trang${est?.usage ? `, đang dùng khoảng ${mb(est.usage)}` : ''}.</p><h2>Riêng tư</h2><p class="note">(M) Scan xử lý ảnh ngay trên máy, không gửi tài liệu đi đâu và không có tài khoản.</p></div>`);
   on('#bk', home); on('#bu', () => backup(docs, fs)); on('#rs', restore);
   $('.set').onclick = async e => {
     const r = e.target.closest('[data-r]'), d = e.target.closest('[data-d]');
@@ -419,7 +419,7 @@ async function backup(docs, folders) {
       for (const k of ['orig', 'proc']) { const b = await db.blob(id, k); if (b) await z.add(`${id}/${k}.jpg`, b); } if (thumb) await z.add(`${id}/thumb.jpg`, thumb);
     }
     await z.add('scanvn.json', new Blob([JSON.stringify({ app: 'ScanVN', v: 1, at: Date.now(), docs, folders, pages: meta })]));
-    const d = new Date(); return new File([z.finish()], `ScanVN sao luu ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.zip`, { type: 'application/zip' });
+    const d = new Date(); return new File([z.finish()], `(M) Scan sao luu ${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}.zip`, { type: 'application/zip' });
   });
   if (!file) return;
   if (await sheet(`<h2>Bản sao lưu đã sẵn sàng</h2><p>${esc(file.name)}, ${mb(file.size)}. Hãy lưu vào Tệp, iCloud Drive hoặc gửi sang máy khác.</p><div class="row"><button class="big line" style="flex:1" data-v="">Hủy</button><button class="big" id="bs">Lưu bản sao</button></div>`, d => { on('#bs', async () => { if (await share([file])) { d.result = () => '1'; d.close(); } }, d); }) === '1') { pref.set('backup', Date.now()); settings(); }
@@ -427,7 +427,7 @@ async function backup(docs, folders) {
 async function restore() {
   const [f] = await pickFile('.zip,application/zip', false); if (!f) return;
   const r = await busy('Đang đọc tệp sao lưu…', async say => {
-    const z = await readZip(f), j = z.get('scanvn.json'); if (!j) throw new Error('Đây không phải tệp sao lưu ScanVN');
+    const z = await readZip(f), j = z.get('scanvn.json'); if (!j) throw new Error('Đây không phải tệp sao lưu (M) Scan');
     const m = JSON.parse(await (await j('application/json')).text()); if (m.app !== 'ScanVN' || m.v !== 1 || ![m.docs, m.pages, m.folders].every(Array.isArray)) throw new Error('Tệp sao lưu không đúng định dạng');
     const num = (v, d = 0) => Number.isFinite(v) ? v : d, id = v => typeof v === 'string' && /^[a-z0-9]{6,60}$/.test(v), have = new Map((await db.all('docs')).map(d => [d.id, d])), metas = new Map(m.pages.filter(p => id(p?.id)).map(p => [p.id, p])), owned = new Map([...have.values()].flatMap(d => d.pages.map(p => [p, d.id]))); let n = 0, skip = 0, k = 0; const total = metas.size;
     for (const x of m.folders) if (id(x?.id)) await db.put('folders', { id: x.id, name: String(x.name).slice(0, 120) });

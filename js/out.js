@@ -10,7 +10,7 @@ export function makePdf(pages, title, paper) {
   obj(1, '<</Type/Catalog/Pages 2 0 R>>');
   obj(2, `<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_, i) => `${4 + i * 3} 0 R`).join(' ')}]>>`);
   const d = new Date(), p2 = n => String(n).padStart(2, '0');
-  obj(3, `<</Title<${utf16(title)}>/Creator(ScanVN)/CreationDate(D:${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())})>>`);
+  obj(3, `<</Title<${utf16(title)}>/Creator((M) Scan)/CreationDate(D:${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())})>>`);
   pages.forEach((p, i) => {
     const n = 4 + i * 3; let W, H, x = 0, y = 0, iw, ih;
     if (paper === 'a4') {
@@ -53,7 +53,7 @@ export class ZipWriter {
 export async function readZip(file) {
   const tail = file.slice(Math.max(0, file.size - 65600)), t = new DataView(await tail.arrayBuffer()); let e = t.byteLength - 22;
   while (e >= 0 && t.getUint32(e, true) !== 0x06054b50) e--;
-  if (e < 0) throw new Error('Đây không phải tệp sao lưu ScanVN');
+  if (e < 0) throw new Error('Đây không phải tệp sao lưu (M) Scan');
   const n = t.getUint16(e + 10, true), size = t.getUint32(e + 12, true), off = t.getUint32(e + 16, true), d = new DataView(await file.slice(off, off + size).arrayBuffer()), out = new Map();
   for (let i = 0, p = 0; i < n; i++) {
     if (d.getUint32(p, true) !== 0x02014b50) throw new Error('Tệp sao lưu bị hỏng');
