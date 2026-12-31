@@ -360,7 +360,7 @@ async function exportDoc(docId) {
   const seg = (k, items) => `<div class="seg" data-g="${k}">${items.map(([v, t]) => `<button data-s="${v}">${t}</button>`).join('')}</div>`;
   const s = screen(`${head('Xuất và chia sẻ', '', ib('bk', 'back', 'Quay lại'))}<div class="body"><div class="out"><span class="th"><img alt="" src="${url(first?.thumb)}"></span><div class="tx"><b></b><span id="inf"></span><button id="rn">Đổi tên</button></div></div>
     <div class="fld">Định dạng${seg('type', [['pdf', 'PDF'], ['jpg', 'Ảnh JPG']])}</div><div class="fld" id="pa">Khổ giấy${seg('paper', [['a4', 'A4'], ['fit', 'Vừa khít trang']])}</div><div class="fld">Dung lượng${seg('size', [['low', 'Nhỏ'], ['mid', 'Vừa'], ['max', 'Nét nhất']])}</div></div>
-    <footer class="foot col">${iOS ? '<p class="note">Cả hai nút đều mở bảng chia sẻ của iPhone. Để lưu vào máy, chọn <b>Lưu vào Tệp</b> trong bảng đó.</p>' : ''}<div class="row"><button class="big" id="sh">${ic('share')}Chia sẻ</button></div><div class="row"><button class="big line" id="dl" style="flex:1">${ic('file', 22)}Lưu vào Tệp</button></div></footer>`, '', () => { job = -1; });
+    <footer class="foot col">${iOS ? '<p class="note"><b>Chia sẻ</b> để gửi Zalo, Mail, AirDrop. <b>Lưu vào Tệp</b> để cất trong iPhone hoặc iCloud.</p>' : ''}<div class="row"><button class="big" id="sh">${ic('share')}Chia sẻ</button></div><div class="row"><button class="big line" id="dl" style="flex:1">${ic('file', 22)}Lưu vào Tệp</button></div></footer>`, '', () => { job = -1; });
   // chuẩn bị file trước: iOS chỉ cho mở bảng chia sẻ ngay trong cú chạm
   const build = async () => {
     const me = ++job; files = null; paint(); const SZ = { low: [1240, .55], mid: [1754, .75] }[o.size], out = []; $('#inf').textContent = 'Đang chuẩn bị file…';
@@ -378,13 +378,22 @@ async function exportDoc(docId) {
   };
   const paint = () => { $('.out b', s).textContent = `${doc.name}.${o.type}`; $('#pa').hidden = o.type !== 'pdf'; $$('[data-s]', s).forEach(b => { const x = o[b.parentNode.dataset.g] === b.dataset.s; b.classList.toggle('on', x); b.setAttribute('aria-pressed', x); }); $('#sh').disabled = $('#dl').disabled = !files; };
   $('.body', s).onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; const g = b.parentNode.dataset.g; if (o[g] === b.dataset.s) return; o[g] = b.dataset.s; if (g !== 'type') pref.set(g, o[g]); build(); };
-  on('#sh', () => share(files)); on('#dl', () => iOS ? share(files) : download(files)); on('#bk', () => pages(docId)); on('#rn', async () => { if (await rename(doc)) build(); }); build();
+  on('#sh', () => share(files)); on('#dl', () => iOS ? saveIOS(files) : download(files)); on('#bk', () => pages(docId)); on('#rn', async () => { if (await rename(doc)) build(); }); build();
 }
+/* iOS không cho web app chọn sẵn thư mục, nên đưa hai cách lưu kèm chỉ dẫn. Gọi share/tải ngay trong cú chạm. */
+const saveIOS = files => sheet(`<h2>Lưu vào đâu?</h2>
+  ${files.length === 1 ? `<button class="big" id="s1">${ic('file', 22)}Tải thẳng về máy</button><p class="note" style="margin:8px 0 18px">Không phải chọn thư mục. Nếu iPhone hỏi, bấm <b>Tải về</b>. File nằm trong app Tệp, thư mục <b>Tải về</b>.</p>` : ''}
+  <button class="big line" id="s2" style="width:100%">${ic('folder', 22)}Tự chọn thư mục</button>
+  <ol class="note how"><li>Trong bảng hiện ra, chọn <b>Lưu vào Tệp</b>.</li><li>Nếu đang ở sẵn trong một thư mục, bấm <b>‹</b> ở góc trên bên trái đến khi thấy danh sách <b>Vị trí</b>.</li><li>Chọn <b>Trên iPhone</b> hoặc <b>iCloud Drive</b>.</li><li>Muốn tạo thư mục: bấm <b>•••</b> ở phía trên, chọn <b>Thư mục mới</b>.</li><li>Bấm <b>Lưu</b>.</li></ol>
+  <div class="row"><button class="big line" style="flex:1" data-v="">Đóng</button></div>`, d => {
+  on('#s1', () => { download(files, 'Đã gửi lệnh tải. Mở app Tệp, thư mục Tải về để xem'); d.close(); }, d);
+  on('#s2', async () => { if (await share(files)) d.close(); }, d);
+});
 async function share(files) {
   if (!(iOS || /Android/.test(navigator.userAgent)) || !navigator.canShare?.({ files })) { download(files); return true; }
   try { await navigator.share({ files }); return true; } catch (e) { if (e.name !== 'AbortError') { console.error(e); toast('Không mở được bảng chia sẻ, hãy thử lại'); } return false; }
 }
-function download(files) { files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }, i * 250)); toast('Đã lưu vào mục Tải về'); }
+function download(files, msg = 'Đã lưu vào mục Tải về') { files.forEach((f, i) => setTimeout(() => { const a = document.createElement('a'), u = URL.createObjectURL(f); a.href = u; a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }, i * 250)); toast(msg, 5000); }
 
 /* ---------- Cài đặt, thư mục, sao lưu ---------- */
 async function settings() {
